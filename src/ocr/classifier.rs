@@ -56,7 +56,7 @@ pub fn detect_simple_chars(
     max_dig_w: i32,
     max_dig_h: i32,
 ) {
-    // A: Look for digit '1'
+    // Look for digit '1'
     if config.flags & crate::constants::DEBUG_OUTPUT != 0 {
         eprintln!("looking for digit 1");
     }
@@ -83,7 +83,7 @@ pub fn detect_simple_chars(
         }
     }
 
-    // B: Look for decimal points
+    // Look for decimal points
     if config.flags & crate::constants::DEBUG_OUTPUT != 0 {
         eprintln!("looking for decimal points");
     }
@@ -106,7 +106,7 @@ pub fn detect_simple_chars(
         }
     }
 
-    // C: Look for minus signs
+    // Look for minus signs
     if config.flags & crate::constants::DEBUG_OUTPUT != 0 {
         eprintln!("looking for minus signs");
     }
@@ -133,7 +133,7 @@ pub fn detect_simple_chars(
         }
     }
 
-    // D: Special case: widest digit is a '1'
+    // Special case: widest digit is a '1'
     if config.flags & crate::constants::DEBUG_OUTPUT != 0 {
         eprintln!("checking for special case of a one as widest character");
     }

@@ -24,7 +24,7 @@ impl OcrEngine for RgbaImage {
             eprintln!("starting horizontal partitioning");
         }
 
-        // Step 1: Column-based Segmentation
+        // Column-based horizontal partitioning
         let mut digits = segmentation::segment_columns(self, thresh, config, &mut debug_image);
 
         if config.flags & crate::constants::DEBUG_OUTPUT != 0 {
@@ -32,14 +32,14 @@ impl OcrEngine for RgbaImage {
             eprintln!("looking for upper and lower digit boundaries");
         }
 
-        // Step 2: Row-based vertical boundary scanning
+        // Row-based vertical boundary detection
         segmentation::find_digit_bounds(self, thresh, config, &mut digits, &mut debug_image);
 
         if config.flags & crate::constants::DEBUG_OUTPUT != 0 {
             eprintln!("image segmentation found {} potential digits", digits.len());
         }
 
-        // Step 3: Size-based filtering of digits
+        // Filter digit candidates based on dimensions
         let mut filtered_digits = Vec::new();
         for (d, digit) in digits.iter().enumerate() {
             let width = digit.x2 - digit.x1;
@@ -62,7 +62,7 @@ impl OcrEngine for RgbaImage {
         }
         digits = filtered_digits;
 
-        // Step 4: Validate digit counts
+        // Check expected digit count bounds
         if config.expected_digits_min >= 0 && (digits.len() as i32) < config.expected_digits_min {
             let err_msg = format!(
                 "found too few digits (found {}, expected at least {})",
@@ -99,7 +99,7 @@ impl OcrEngine for RgbaImage {
                 }
             }
 
-        // Step 5: Compute max dimensions
+        // Calculate maximum dimensions among detected digits
         let mut max_dig_w = 0;
         let mut max_dig_h = 0;
         for digit in &digits {
@@ -114,10 +114,10 @@ impl OcrEngine for RgbaImage {
             );
         }
 
-        // Step 6: Identify simple/unusual characters ('1', Decimal points, Minus signs)
+        // Identify simple characters like ones, decimal points, and minus signs
         classifier::detect_simple_chars(config, &mut digits, max_dig_w, max_dig_h);
 
-        // Step 7: Scanline-Based Recognition for Remaining Digits
+        // Apply scanline segment checks for remaining digits
         if config.flags & crate::constants::DEBUG_OUTPUT != 0 {
             eprintln!("starting scanline based recognition for remaining digits");
         }
@@ -138,15 +138,15 @@ impl OcrEngine for RgbaImage {
             }
         }
 
-        // Step 8: Space Check
+        // Scan for spacing and distance gaps
         spaces::check_digit_spacing(config, &mut digits);
 
-        // Step 9: ASCII Art output for debugging
+        // Print ASCII art representation if requested
         if config.flags & (crate::constants::DEBUG_OUTPUT | crate::constants::ASCII_ART_SEGMENTS) != 0 {
             ascii_art::print_ascii_art_segments(&digits);
         }
 
-        // Step 10: Translate detected segments to character result
+        // Translate segment bitmasks to character string
         let mut result = String::new();
         if config.flags & crate::constants::PRINT_AS_HEX != 0 {
             for (i, digit) in digits.iter().enumerate() {

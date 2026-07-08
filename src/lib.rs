@@ -34,24 +34,24 @@
 //! use ssocr_rs::ocr::OcrEngine;
 //!
 //! fn main() -> Result<(), Box<dyn Error>> {
-//!     // 1. Load the input image using the `image` crate.
+//!     // Load the input image using the `image` crate.
 //!     let mut img = open("seven_segment_display.png")?.to_rgba8();
 //!
-//!     // 2. Convert the image to grayscale using the Rec709 luminance formula.
+//!     // Convert the image to grayscale using the Rec709 luminance formula.
 //!     img = img.grayscale(LuminanceType::Rec709);
 //!
-//!     // 3. Invert the image colors so that foreground segments are in the target state.
+//!     // Invert the image colors so that foreground segments are in the target state.
 //!     img = img.invert(THRESHOLD, LuminanceType::Rec709, SSOCR_BLACK, SSOCR_WHITE);
 //!
-//!     // 4. Binarize the image to black & white (monochrome).
+//!     // Binarize the image to black & white (monochrome).
 //!     img = img.make_mono(THRESHOLD, LuminanceType::Rec709, SSOCR_BLACK, SSOCR_WHITE);
 //!
-//!     // 5. Initialize the OCR configuration with custom expectations.
+//!     // Initialize the OCR configuration with custom expectations.
 //!     let mut config = Config::default();
 //!     config.expected_digits_min = 4; // Expect at least 4 digits
 //!     config.expected_digits_max = 6; // Expect at most 6 digits
 //!
-//!     // 6. Run the OCR engine to recognize the digits.
+//!     // Run the OCR engine to recognize the digits.
 //!     let recognized_text = img.run_ocr(THRESHOLD, &config)?;
 //!     println!("OCR Result: {}", recognized_text);
 //!
