@@ -4,20 +4,17 @@
 //! detects digit regions in the processed image, and decodes the seven-segment displays
 //! using the configured character set.
 
-mod charset;
-mod defines;
-mod help;
-mod imgproc;
-
-use charset::{init_charset, parse_charset, print_digit};
-use defines::{
+use ssocr_rs::defines;
+use ssocr_rs::charset::{init_charset, parse_charset, print_digit};
+use ssocr_rs::defines::{
     Charset, D_DECIMAL,
     D_MINUS, D_ONE, D_UNKNOWN, DARK, DEBUG_IMAGE_NAME, DEC_H_RATIO, DEC_W_RATIO, DigitStruct, Direction, FIND_DARK, FIND_LIGHT, HORIZ_DOWN, HORIZ_MID, HORIZ_UP,
     IGNORE_PIXELS, LIGHT, LuminanceType, MIN_CHAR_H, MIN_CHAR_W, MIN_SEGMENT, MINUS_RATIO, NEED_PIXELS, NUMBER_OF_DIGITS, ONE_RATIO, PROG, SPC_FAC, SSOCR_BLACK,
     SSOCR_DEFAULT_BACKGROUND, SSOCR_DEFAULT_FOREGROUND, SSOCR_WHITE, THRESHOLD, UNKNOWN,
     VERT_LEFT_DOWN, VERT_LEFT_UP, VERT_RIGHT_DOWN, VERT_RIGHT_UP,
 };
-use imgproc::{
+use ssocr_rs::help;
+use ssocr_rs::imgproc::{
     adapt_threshold, closing, crop, dilation, dynamic_threshold, erosion, get_lum,
     get_minmaxval, gray_stretch, grayscale, invert, is_pixel_set, keep_pixels_filter, make_mono,
     mirror, opening, remove_isolated, rotate, set_pixels_filter, shear, white_border,
