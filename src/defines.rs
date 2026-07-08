@@ -3,6 +3,8 @@
 //! This module defines the segment layouts, digit bitmasks, image processing option flags,
 //! and configuration structures that govern the behavior of the Seven Segment OCR processor.
 
+#![allow(non_upper_case_globals, dead_code)]
+
 /// The program name.
 pub const PROG: &str = "ssocr-rs";
 /// The program version.

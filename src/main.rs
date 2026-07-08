@@ -11,23 +11,20 @@ mod imgproc;
 
 use charset::{init_charset, parse_charset, print_digit};
 use defines::{
-    ABSOLUTE_THRESHOLD, ADJUST_GRAY, ALL_SEGS, ASCII_ART_SEGMENTS, Charset, ColorStruct, D_DECIMAL,
-    D_MINUS, D_ONE, D_UNKNOWN, DARK, DEBUG_IMAGE_NAME, DEBUG_OUTPUT, DEC_H_RATIO, DEC_W_RATIO,
-    DECIMAL, DigitStruct, Direction, FIND_DARK, FIND_LIGHT, FgBg, HORIZ_DOWN, HORIZ_MID, HORIZ_UP,
-    IGNORE_PIXELS, IntervalStruct, LIGHT, LuminanceType, MIN_CHAR_H, MIN_CHAR_W, MIN_SEGMENT,
-    MINUS, MINUS_RATIO, NEED_PIXELS, NUMBER_OF_DIGITS, OMIT_DECIMAL, ONE_RATIO, PRINT_AS_HEX,
-    PRINT_INFO, PRINT_SPACES, PROCESS_ONLY, PROG, SPC_FAC, SPC_USE_AVG_DST, SSOCR_BLACK,
-    SSOCR_DEFAULT_BACKGROUND, SSOCR_DEFAULT_FOREGROUND, SSOCR_WHITE, THRESHOLD, UNKNOWN, VERSION,
+    Charset, D_DECIMAL,
+    D_MINUS, D_ONE, D_UNKNOWN, DARK, DEBUG_IMAGE_NAME, DEC_H_RATIO, DEC_W_RATIO, DigitStruct, Direction, FIND_DARK, FIND_LIGHT, HORIZ_DOWN, HORIZ_MID, HORIZ_UP,
+    IGNORE_PIXELS, LIGHT, LuminanceType, MIN_CHAR_H, MIN_CHAR_W, MIN_SEGMENT, MINUS_RATIO, NEED_PIXELS, NUMBER_OF_DIGITS, ONE_RATIO, PROG, SPC_FAC, SSOCR_BLACK,
+    SSOCR_DEFAULT_BACKGROUND, SSOCR_DEFAULT_FOREGROUND, SSOCR_WHITE, THRESHOLD, UNKNOWN,
     VERT_LEFT_DOWN, VERT_LEFT_UP, VERT_RIGHT_DOWN, VERT_RIGHT_UP,
 };
 use imgproc::{
-    adapt_threshold, clip, closing, crop, dilation, dynamic_threshold, erosion, get_lum,
+    adapt_threshold, closing, crop, dilation, dynamic_threshold, erosion, get_lum,
     get_minmaxval, gray_stretch, grayscale, invert, is_pixel_set, keep_pixels_filter, make_mono,
     mirror, opening, remove_isolated, rotate, set_pixels_filter, shear, white_border,
 };
 
 use anyhow::Result;
-use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
+use image::{Rgba, RgbaImage};
 use std::io::Read;
 
 /// Global configuration options parsed from command-line arguments.
@@ -226,11 +223,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<f64>() {
-                        if v >= 0.0 && v <= 100.0 {
+                    if let Ok(v) = val.parse::<f64>()
+                        && (0.0..=100.0).contains(&v) {
                             config.thresh = v;
                         }
-                    }
                 }
                 "-n" | "--number-pixels" => {
                     let val = match opt_val {
@@ -240,11 +236,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<i32>() {
-                        if v >= 1 {
+                    if let Ok(v) = val.parse::<i32>()
+                        && v >= 1 {
                             config.need_pixels = v;
                         }
-                    }
                 }
                 "-N" | "--min-segment" => {
                     let val = match opt_val {
@@ -254,12 +249,11 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<i32>() {
-                        if v >= 1 {
+                    if let Ok(v) = val.parse::<i32>()
+                        && v >= 1 {
                             config.min_segment = v;
                             config.need_pixels = v;
                         }
-                    }
                 }
                 "-i" | "--ignore-pixels" => {
                     let val = match opt_val {
@@ -269,11 +263,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<i32>() {
-                        if v >= 0 {
+                    if let Ok(v) = val.parse::<i32>()
+                        && v >= 0 {
                             config.ignore_pixels = v;
                         }
-                    }
                 }
                 "-M" | "--min-char-dims" => {
                     let val = match opt_val {
@@ -309,11 +302,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<i32>() {
-                        if v >= 2 {
+                    if let Ok(v) = val.parse::<i32>()
+                        && v >= 2 {
                             config.one_ratio = v;
                         }
-                    }
                 }
                 "-m" | "--minus-ratio" => {
                     let val = match opt_val {
@@ -323,11 +315,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<i32>() {
-                        if v >= 1 {
+                    if let Ok(v) = val.parse::<i32>()
+                        && v >= 1 {
                             config.minus_ratio = v;
                         }
-                    }
                 }
                 "-H" | "--dec-h-ratio" => {
                     let val = match opt_val {
@@ -337,11 +328,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<i32>() {
-                        if v >= 2 {
+                    if let Ok(v) = val.parse::<i32>()
+                        && v >= 2 {
                             config.dec_h_ratio = v;
                         }
-                    }
                 }
                 "-W" | "--dec-w-ratio" => {
                     let val = match opt_val {
@@ -351,11 +341,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<i32>() {
-                        if v >= 1 {
+                    if let Ok(v) = val.parse::<i32>()
+                        && v >= 1 {
                             config.dec_w_ratio = v;
                         }
-                    }
                 }
                 "-A" | "--space-factor" => {
                     let val = match opt_val {
@@ -365,11 +354,10 @@ fn parse_args(args: &[String]) -> Result<Config> {
                             args[i].clone()
                         }
                     };
-                    if let Ok(v) = val.parse::<f64>() {
-                        if v >= 1.0 {
+                    if let Ok(v) = val.parse::<f64>()
+                        && v >= 1.0 {
                             config.spc_fac = v;
                         }
-                    }
                 }
                 "-o" | "--output-image" => {
                     let val = match opt_val {
@@ -534,6 +522,7 @@ fn draw_rectangle(img: &mut RgbaImage, x1: i32, y1: i32, x2: i32, y2: i32, color
     draw_vertical_line(img, x2, y1, y2, color);
 }
 
+#[allow(clippy::too_many_arguments)]
 fn scanline(
     debug_image: &mut Option<RgbaImage>,
     image: &RgbaImage,
@@ -563,11 +552,10 @@ fn scanline(
             let color = image.get_pixel(ix as u32, iy as u32);
             let lum = get_lum(color, lt);
             if is_pixel_set(lum, thresh, fg) {
-                if flags & defines::USE_DEBUG_IMAGE != 0 {
-                    if let Some(debug_img) = debug_image {
+                if flags & defines::USE_DEBUG_IMAGE != 0
+                    && let Some(debug_img) = debug_image {
                         debug_img.put_pixel(ix as u32, iy as u32, d_color);
                     }
-                }
                 found_pixels += 1;
             }
         }
@@ -594,7 +582,7 @@ fn main() -> Result<()> {
         std::process::exit(99);
     }
 
-    let mut config = match parse_args(&args) {
+    let config = match parse_args(&args) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("{}: error: {}", PROG, e);
@@ -643,14 +631,12 @@ fn main() -> Result<()> {
         let cmd = &config.commands[cmd_idx];
         if cmd.eq_ignore_ascii_case("dilation") {
             let mut n = 1;
-            if cmd_idx + 1 < config.commands.len() {
-                if let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>() {
-                    if val > 0 {
+            if cmd_idx + 1 < config.commands.len()
+                && let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>()
+                    && val > 0 {
                         n = val;
                         cmd_idx += 1;
                     }
-                }
-            }
             thresh = adapt_threshold(
                 &image,
                 thresh,
@@ -669,14 +655,12 @@ fn main() -> Result<()> {
             );
         } else if cmd.eq_ignore_ascii_case("erosion") {
             let mut n = 1;
-            if cmd_idx + 1 < config.commands.len() {
-                if let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>() {
-                    if val > 0 {
+            if cmd_idx + 1 < config.commands.len()
+                && let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>()
+                    && val > 0 {
                         n = val;
                         cmd_idx += 1;
                     }
-                }
-            }
             thresh = adapt_threshold(
                 &image,
                 thresh,
@@ -695,14 +679,12 @@ fn main() -> Result<()> {
             );
         } else if cmd.eq_ignore_ascii_case("opening") {
             let mut n = 1;
-            if cmd_idx + 1 < config.commands.len() {
-                if let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>() {
-                    if val > 0 {
+            if cmd_idx + 1 < config.commands.len()
+                && let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>()
+                    && val > 0 {
                         n = val;
                         cmd_idx += 1;
                     }
-                }
-            }
             thresh = adapt_threshold(
                 &image,
                 thresh,
@@ -721,14 +703,12 @@ fn main() -> Result<()> {
             );
         } else if cmd.eq_ignore_ascii_case("closing") {
             let mut n = 1;
-            if cmd_idx + 1 < config.commands.len() {
-                if let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>() {
-                    if val > 0 {
+            if cmd_idx + 1 < config.commands.len()
+                && let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>()
+                    && val > 0 {
                         n = val;
                         cmd_idx += 1;
                     }
-                }
-            }
             thresh = adapt_threshold(
                 &image,
                 thresh,
@@ -779,14 +759,12 @@ fn main() -> Result<()> {
             );
         } else if cmd.eq_ignore_ascii_case("white_border") {
             let mut w = 1;
-            if cmd_idx + 1 < config.commands.len() {
-                if let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>() {
-                    if val > 0 {
+            if cmd_idx + 1 < config.commands.len()
+                && let Ok(val) = config.commands[cmd_idx + 1].parse::<i32>()
+                    && val > 0 {
                         w = val;
                         cmd_idx += 1;
                     }
-                }
-            }
             thresh = adapt_threshold(
                 &image,
                 thresh,
@@ -1168,11 +1146,10 @@ fn main() -> Result<()> {
             }
             current_digit.x1 = i;
             current_digit.y1 = 0;
-            if config.flags & defines::USE_DEBUG_IMAGE != 0 {
-                if let Some(debug_img) = &mut debug_image {
+            if config.flags & defines::USE_DEBUG_IMAGE != 0
+                && let Some(debug_img) = &mut debug_image {
                     draw_vertical_line(debug_img, i, 0, h - 1, Rgba([255, 0, 0, 255]));
                 }
-            }
             state = find_bg_state;
         } else if state == find_bg_state && !is_fg_col {
             if config.flags & defines::DEBUG_OUTPUT != 0 {
@@ -1185,11 +1162,10 @@ fn main() -> Result<()> {
             current_digit.x2 = i;
             current_digit.y2 = h - 1;
             digits.push(current_digit.clone());
-            if config.flags & defines::USE_DEBUG_IMAGE != 0 {
-                if let Some(debug_img) = &mut debug_image {
+            if config.flags & defines::USE_DEBUG_IMAGE != 0
+                && let Some(debug_img) = &mut debug_image {
                     draw_vertical_line(debug_img, i, 0, h - 1, Rgba([0, 0, 255, 255]));
                 }
-            }
             state = find_fg_state;
         }
     }
@@ -1213,13 +1189,13 @@ fn main() -> Result<()> {
     }
 
     // Vertical boundaries for each digit
-    for d in 0..digits.len() {
+    for digit in &mut digits {
         let mut found_top = false;
         let mut state = find_fg_state;
         for j in 0..h {
             let mut row = UNKNOWN;
             let mut found_pixels = 0;
-            for i in digits[d].x1..=digits[d].x2 {
+            for i in digit.x1..=digit.x2 {
                 let color = image.get_pixel(i as u32, j as u32);
                 let lum = get_lum(color, config.lt);
                 if is_pixel_set(lum, thresh, config.foreground) {
@@ -1234,65 +1210,61 @@ fn main() -> Result<()> {
 
             if state == find_fg_state && row == find_fg {
                 if found_top {
-                    digits[d].y2 = j;
+                    digit.y2 = j;
                     state = find_bg_state;
-                    if config.flags & defines::USE_DEBUG_IMAGE != 0 {
-                        if let Some(debug_img) = &mut debug_image {
+                    if config.flags & defines::USE_DEBUG_IMAGE != 0
+                        && let Some(debug_img) = &mut debug_image {
                             draw_horizontal_line(
                                 debug_img,
-                                digits[d].x1,
-                                digits[d].x2,
-                                digits[d].y2,
+                                digit.x1,
+                                digit.x2,
+                                digit.y2,
                                 Rgba([0, 255, 0, 255]),
                             );
                         }
-                    }
                 } else {
-                    digits[d].y1 = j;
+                    digit.y1 = j;
                     found_top = true;
                     state = find_bg_state;
-                    if config.flags & defines::USE_DEBUG_IMAGE != 0 {
-                        if let Some(debug_img) = &mut debug_image {
+                    if config.flags & defines::USE_DEBUG_IMAGE != 0
+                        && let Some(debug_img) = &mut debug_image {
                             draw_horizontal_line(
                                 debug_img,
-                                digits[d].x1,
-                                digits[d].x2,
-                                digits[d].y1,
+                                digit.x1,
+                                digit.x2,
+                                digit.y1,
                                 Rgba([0, 255, 0, 255]),
                             );
                         }
-                    }
                 }
             } else if state == find_bg_state && row == find_bg {
-                digits[d].y2 = j;
+                digit.y2 = j;
                 state = find_fg_state;
-                if config.flags & defines::USE_DEBUG_IMAGE != 0 {
-                    if let Some(debug_img) = &mut debug_image {
+                if config.flags & defines::USE_DEBUG_IMAGE != 0
+                    && let Some(debug_img) = &mut debug_image {
                         draw_horizontal_line(
                             debug_img,
-                            digits[d].x1,
-                            digits[d].x2,
-                            digits[d].y2,
+                            digit.x1,
+                            digit.x2,
+                            digit.y2,
                             Rgba([0, 255, 0, 255]),
                         );
                     }
-                }
             }
         }
 
         if state == find_bg_state {
-            digits[d].y2 = h - 1;
-            if config.flags & defines::USE_DEBUG_IMAGE != 0 {
-                if let Some(debug_img) = &mut debug_image {
+            digit.y2 = h - 1;
+            if config.flags & defines::USE_DEBUG_IMAGE != 0
+                && let Some(debug_img) = &mut debug_image {
                     draw_horizontal_line(
                         debug_img,
-                        digits[d].x1,
-                        digits[d].x2,
-                        digits[d].y2,
+                        digit.x1,
+                        digit.x2,
+                        digit.y2,
                         Rgba([0, 255, 0, 255]),
                     );
                 }
-            }
         }
     }
 
@@ -1354,11 +1326,10 @@ fn main() -> Result<()> {
                 digits.len()
             );
         }
-        if let Some(debug_img) = &debug_image {
-            if let Some(ref debug_file) = config.debug_image_file {
+        if let Some(debug_img) = &debug_image
+            && let Some(ref debug_file) = config.debug_image_file {
                 debug_img.save(debug_file).ok();
             }
-        }
         std::process::exit(1);
     }
 
@@ -1367,8 +1338,8 @@ fn main() -> Result<()> {
     }
 
     // Draw rectangles around accepted digits
-    if config.flags & defines::USE_DEBUG_IMAGE != 0 {
-        if let Some(debug_img) = &mut debug_image {
+    if config.flags & defines::USE_DEBUG_IMAGE != 0
+        && let Some(debug_img) = &mut debug_image {
             for digit in &digits {
                 draw_rectangle(
                     debug_img,
@@ -1380,7 +1351,6 @@ fn main() -> Result<()> {
                 );
             }
         }
-    }
 
     let mut max_dig_w = 0;
     let mut max_dig_h = 0;
@@ -1502,7 +1472,7 @@ fn main() -> Result<()> {
         eprintln!("checking for special case of a one as widest character");
     }
     let mut widest_dig_is_one = false;
-    for (d, digit) in digits.iter().enumerate() {
+    for digit in &digits {
         let width = digit.x2 - digit.x1;
         let height = digit.y2 - digit.y1;
         if width == 0 || height == 0 {
@@ -1821,11 +1791,10 @@ fn main() -> Result<()> {
     println!();
 
     // Save debug image if requested
-    if let Some(ref debug_file) = config.debug_image_file {
-        if let Some(debug_img) = &debug_image {
+    if let Some(ref debug_file) = config.debug_image_file
+        && let Some(debug_img) = &debug_image {
             debug_img.save(debug_file)?;
         }
-    }
 
     if unknown_digit > 0 {
         std::process::exit(2);

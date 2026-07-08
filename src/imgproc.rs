@@ -6,10 +6,9 @@
 
 use crate::defines::{
     ABSOLUTE_THRESHOLD, DEBUG_OUTPUT, DO_ITERATIVE_THRESHOLD, Direction, LuminanceType, MAXRGB,
-    SSOCR_BLACK, SSOCR_WHITE, VERBOSE,
+    SSOCR_BLACK, VERBOSE,
 };
-use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
-use std::cmp::{max, min};
+use image::{GenericImageView, Rgba, RgbaImage};
 
 /// Clips an integer value to a given minimum and maximum bound.
 ///
