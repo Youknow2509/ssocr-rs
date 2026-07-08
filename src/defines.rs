@@ -286,3 +286,84 @@ pub struct ColorStruct {
     /// Alpha channel.
     pub a: u8,
 }
+
+/// Global configuration options for the OCR processor.
+#[derive(Debug, Clone)]
+pub struct Config {
+    /// Global threshold value (in percent).
+    pub thresh: f64,
+    /// Number of active pixels required to count a segment.
+    pub need_pixels: i32,
+    /// Minimum dimension (width/height) of a segment.
+    pub min_segment: i32,
+    /// Minimum width of a character bounding box.
+    pub min_char_w: i32,
+    /// Minimum height of a character bounding box.
+    pub min_char_h: i32,
+    /// Number of border pixels ignored when segmenting characters.
+    pub ignore_pixels: i32,
+    /// Minimum expected number of digits.
+    pub expected_digits_min: i32,
+    /// Maximum expected number of digits.
+    pub expected_digits_max: i32,
+    /// Height/width ratio threshold to recognize a '1'.
+    pub one_ratio: i32,
+    /// Width/height ratio threshold to recognize a minus sign.
+    pub minus_ratio: i32,
+    /// Maximum digit-height to decimal-height ratio to recognize a decimal point.
+    pub dec_h_ratio: i32,
+    /// Maximum digit-width to decimal-width ratio to recognize a decimal point.
+    pub dec_w_ratio: i32,
+    /// Space factor factor used to calculate space insertion.
+    pub spc_fac: f64,
+    /// Path to save the output processed image.
+    pub output_file: Option<String>,
+    /// Desired file format for the output processed image.
+    pub output_fmt: Option<String>,
+    /// Path to save the intermediate debug/diagnostic image.
+    pub debug_image_file: Option<String>,
+    /// Bitmask of options and flag values.
+    pub flags: u32,
+    /// The formula to use when converting colors to luminance values.
+    pub lt: LuminanceType,
+    /// The character set to use for OCR.
+    pub charset: Charset,
+    /// Foreground pixel value (0 for black, 255 for white).
+    pub foreground: u8,
+    /// Background pixel value (0 for black, 255 for white).
+    pub background: u8,
+    /// Ordered list of image processing commands to execute.
+    pub commands: Vec<String>,
+    /// Path to the source input image.
+    pub image_file: String,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            thresh: THRESHOLD,
+            need_pixels: NEED_PIXELS,
+            min_segment: MIN_SEGMENT,
+            min_char_w: MIN_CHAR_W,
+            min_char_h: MIN_CHAR_H,
+            ignore_pixels: IGNORE_PIXELS,
+            expected_digits_min: NUMBER_OF_DIGITS,
+            expected_digits_max: NUMBER_OF_DIGITS,
+            one_ratio: ONE_RATIO,
+            minus_ratio: MINUS_RATIO,
+            dec_h_ratio: DEC_H_RATIO,
+            dec_w_ratio: DEC_W_RATIO,
+            spc_fac: SPC_FAC,
+            output_file: None,
+            output_fmt: None,
+            debug_image_file: None,
+            flags: 0,
+            lt: LuminanceType::Rec709,
+            charset: Charset::Full,
+            foreground: SSOCR_DEFAULT_FOREGROUND,
+            background: SSOCR_DEFAULT_BACKGROUND,
+            commands: Vec::new(),
+            image_file: String::new(),
+        }
+    }
+}
