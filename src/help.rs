@@ -1,8 +1,15 @@
+//! Command-line help and version output utilities.
+//!
+//! This module provides functions to print usage instructions,
+//! available image processing commands, version information, and help
+//! for specific options such as luminance formulas or character sets.
+
 use crate::defines::{
     DEBUG_IMAGE_NAME, IGNORE_PIXELS, MIN_CHAR_H, MIN_CHAR_W, MIN_SEGMENT, NEED_PIXELS,
     NUMBER_OF_DIGITS, THRESHOLD, VERSION,
 };
 
+/// Prints the help details for available luminance calculation keywords.
 pub fn print_lum_help() {
     println!("rec601    use gamma corrected RGB values according to ITU-R Rec. BT.601-4");
     println!("rec709    use linear RGB values according to ITU-R Rec. BT.709");
@@ -14,6 +21,7 @@ pub fn print_lum_help() {
     println!("blue      use B value");
 }
 
+/// Prints the help details for supported character sets (keywords).
 pub fn print_cs_help() {
     println!("full      all characters supported by ssocr");
     println!("digits    digits 0 to 9");
@@ -22,6 +30,7 @@ pub fn print_cs_help() {
     println!("tt_robot  digits and characters used by a Chinese table tennis robot");
 }
 
+/// Prints the program version and copyright information to stdout.
 pub fn print_version() {
     println!(
         "Seven Segment Optical Character Recognition Version {}",
@@ -33,6 +42,10 @@ pub fn print_version() {
     println!("under the terms of the GNU GPL (version 3 or later).");
 }
 
+/// Prints a short usage summary for the program.
+///
+/// # Arguments
+/// * `name` - The executable name.
 pub fn print_short_usage(name: &str) {
     println!("\nUsage: {} [OPTION]... [COMMAND]... IMAGE", name);
     println!(
@@ -41,6 +54,10 @@ pub fn print_short_usage(name: &str) {
     );
 }
 
+/// Prints the full, detailed command-line interface help message.
+///
+/// # Arguments
+/// * `name` - The executable name.
 pub fn print_help(name: &str) {
     print_version();
     println!("\nUsage: {} [OPTION]... [COMMAND]... IMAGE", name);

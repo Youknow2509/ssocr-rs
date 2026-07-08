@@ -2,8 +2,14 @@
 name = "ssocr-rs"
 version = "0.1.0"
 edition = "2024"
+authors = ["Ly Tran Vinh <lytranvinh.work@gmail.com>"]
+description = "A pure Rust port of the Seven Segment Optical Character Recognition (ssocr) CLI tool"
+readme = "README.md"
+repository = "https://github.com/Youknow2509/ssocr-rs"
+license = "GPL-3.0-or-later"
+keywords = ["ocr", "seven-segment", "image-processing", "ssocr", "digits"]
+categories = ["command-line-utilities", "multimedia::encoding", "science"]
 
 [dependencies]
 image = "0.25"
 anyhow = "1.0"
-

@@ -1,3 +1,9 @@
+//! Binary entry point for `ssocr-rs`.
+//!
+//! This module parses command-line arguments, executes image processing pipelines,
+//! detects digit regions in the processed image, and decodes the seven-segment displays
+//! using the configured character set.
+
 mod charset;
 mod defines;
 mod help;
@@ -24,31 +30,56 @@ use anyhow::Result;
 use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
 use std::io::Read;
 
+/// Global configuration options parsed from command-line arguments.
 struct Config {
+    /// Global threshold value (in percent).
     thresh: f64,
+    /// Number of active pixels required to count a segment.
     need_pixels: i32,
+    /// Minimum dimension (width/height) of a segment.
     min_segment: i32,
+    /// Minimum width of a character bounding box.
     min_char_w: i32,
+    /// Minimum height of a character bounding box.
     min_char_h: i32,
+    /// Number of border pixels ignored when segmenting characters.
     ignore_pixels: i32,
+    /// Minimum expected number of digits.
     expected_digits_min: i32,
+    /// Maximum expected number of digits.
     expected_digits_max: i32,
+    /// Height/width ratio threshold to recognize a '1'.
     one_ratio: i32,
+    /// Width/height ratio threshold to recognize a minus sign.
     minus_ratio: i32,
+    /// Maximum digit-height to decimal-height ratio to recognize a decimal point.
     dec_h_ratio: i32,
+    /// Maximum digit-width to decimal-width ratio to recognize a decimal point.
     dec_w_ratio: i32,
+    /// Space factor factor used to calculate space insertion.
     spc_fac: f64,
+    /// Path to save the output processed image.
     output_file: Option<String>,
+    /// Desired file format for the output processed image.
     output_fmt: Option<String>,
+    /// Path to save the intermediate debug/diagnostic image.
     debug_image_file: Option<String>,
+    /// Bitmask of options and flag values.
     flags: u32,
+    /// The formula to use when converting colors to luminance values.
     lt: LuminanceType,
+    /// The character set to use for OCR.
     charset: Charset,
+    /// Foreground pixel value (0 for black, 255 for white).
     foreground: u8,
+    /// Background pixel value (0 for black, 255 for white).
     background: u8,
+    /// Ordered list of image processing commands to execute.
     commands: Vec<String>,
+    /// Path to the source input image.
     image_file: String,
 }
+
 
 fn parse_interval(s: &str) -> Option<(i32, i32)> {
     if s == "-1" {

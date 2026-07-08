@@ -1,3 +1,9 @@
+//! Image processing operations for Seven Segment OCR.
+//!
+//! This module contains image thresholding, morphology (dilation, erosion, opening, closing),
+//! cropping, rotating, shearing, mirroring, and color conversion algorithms optimized
+//! for enhancing seven-segment displays before recognition.
+
 use crate::defines::{
     ABSOLUTE_THRESHOLD, DEBUG_OUTPUT, DO_ITERATIVE_THRESHOLD, Direction, LuminanceType, MAXRGB,
     SSOCR_BLACK, SSOCR_WHITE, VERBOSE,
@@ -5,6 +11,12 @@ use crate::defines::{
 use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
 use std::cmp::{max, min};
 
+/// Clips an integer value to a given minimum and maximum bound.
+///
+/// # Arguments
+/// * `val` - The value to clip.
+/// * `min_val` - The lower bound.
+/// * `max_val` - The upper bound.
 #[inline]
 pub fn clip(val: i32, min_val: i32, max_val: i32) -> i32 {
     if val < min_val {
@@ -16,6 +28,11 @@ pub fn clip(val: i32, min_val: i32, max_val: i32) -> i32 {
     }
 }
 
+/// Calculates the luminance of a pixel based on the specified [`LuminanceType`].
+///
+/// # Arguments
+/// * `color` - The RGBA pixel.
+/// * `lt` - The luminance formula/method to use.
 pub fn get_lum(color: &Rgba<u8>, lt: LuminanceType) -> f64 {
     let r = color[0] as f64;
     let g = color[1] as f64;
@@ -32,6 +49,12 @@ pub fn get_lum(color: &Rgba<u8>, lt: LuminanceType) -> f64 {
     }
 }
 
+/// Determines if a pixel's luminance value is considered set/active under a given threshold and foreground color.
+///
+/// # Arguments
+/// * `value` - The pixel luminance value.
+/// * `threshold` - The threshold percent (0.0 to 100.0).
+/// * `foreground` - The foreground color representation (black/white).
 pub fn is_pixel_set(value: f64, threshold: f64, foreground: u8) -> bool {
     let limit = threshold / 100.0 * MAXRGB;
     if foreground == SSOCR_BLACK {
@@ -41,6 +64,19 @@ pub fn is_pixel_set(value: f64, threshold: f64, foreground: u8) -> bool {
     }
 }
 
+/// Computes the threshold value (in percent) within a subregion of the image.
+///
+/// Finds the minimum and maximum luminance in the subregion and calculates
+/// a relative threshold using the given fraction.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `fraction` - The fraction between 0.0 and 1.0 (threshold percent / 100.0).
+/// * `lt` - The luminance formula to use.
+/// * `x` - Left coordinate of the subregion.
+/// * `y` - Top coordinate of the subregion.
+/// * `w` - Width of the subregion (-1 for full image width).
+/// * `h` - Height of the subregion (-1 for full image height).
 pub fn get_threshold(
     img: &RgbaImage,
     fraction: f64,
@@ -57,7 +93,7 @@ pub fn get_threshold(
         w = width;
     }
     if h == -1 {
-        h = height; // Note: C says h = width, which is likely a bug, let's use height but check. Wait, in C line 519: "if(h == -1) h = width;" Let's match C just in case or use height. Let's match C to be safe: h = width. No, let's use height. Actually, get_threshold is called with w = -1, h = -1 in adapt_threshold, where it sets w = width, h = width? Wait, if they did h = width, and the image is rectangular, it could go out of bounds. But line 523 says: "if(y+h > height) y = height-h;" If h is width, y+h can be larger than height, so y becomes negative! Wait, if y < 0, line 525: "if(y<0) y=0;" So y becomes 0. Let's just do h = height, it's much more correct and safe. Let's make it robust.
+        h = height;
     }
 
     if x + w > width {
@@ -100,6 +136,12 @@ pub fn get_threshold(
     (minval + fraction * (maxval - minval)) * 100.0 / MAXRGB
 }
 
+/// Finds an optimal threshold using iterative clustering (similar to Otsu's method).
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The initial threshold.
+/// * `lt` - The luminance formula to use.
 pub fn iterative_threshold(img: &RgbaImage, thresh: f64, lt: LuminanceType) -> f64 {
     let mut new_thresh = thresh / 100.0;
     let width = img.width();
@@ -145,6 +187,15 @@ pub fn iterative_threshold(img: &RgbaImage, thresh: f64, lt: LuminanceType) -> f
     new_thresh * 100.0
 }
 
+/// Adjusts the threshold based on image properties and configuration flags.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The current threshold.
+/// * `lt` - The luminance formula to use.
+/// * `flags` - Configuration flags.
+/// * `force_update` - Forces threshold recalculation even if already adapted.
+/// * `is_adapted` - Mutable reference tracking whether the threshold has been adapted.
 pub fn adapt_threshold(
     img: &RgbaImage,
     thresh: f64,
@@ -183,6 +234,11 @@ pub fn adapt_threshold(
     t
 }
 
+/// Finds the minimum and maximum luminance values in the image.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `lt` - The luminance formula to use.
 pub fn get_minmaxval(img: &RgbaImage, lt: LuminanceType) -> (f64, f64) {
     let mut min_val = MAXRGB;
     let mut max_val = 0.0;
@@ -206,6 +262,18 @@ fn draw_bg_pixel(img: &mut RgbaImage, x: u32, y: u32, bg: u8) {
     img.put_pixel(x, y, Rgba([bg, bg, bg, 255]));
 }
 
+/// Applies a neighbor filter to set foreground/background pixels based on a mask threshold.
+///
+/// For each pixel, counts the number of set/active neighbors in a 3x3 window (including itself).
+/// If count is >= `mask`, the pixel is set to foreground, otherwise background.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `mask` - Minimum number of set neighbor pixels required.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn set_pixels_filter(
     img: &RgbaImage,
     thresh: f64,
@@ -242,6 +310,16 @@ pub fn set_pixels_filter(
     new_image
 }
 
+/// Iteratively applies the [`set_pixels_filter`] function `iter` times.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `mask` - Minimum number of set neighbor pixels required.
+/// * `iter` - The number of iterations to apply the filter.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn set_pixels_filter_iter(
     img: &RgbaImage,
     thresh: f64,
@@ -258,6 +336,17 @@ pub fn set_pixels_filter_iter(
     temp
 }
 
+/// Performs morphological dilation on the image.
+///
+/// This is implemented as `set_pixels_filter_iter` with a mask of 1.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `iter` - The number of dilation iterations.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn dilation(
     img: &RgbaImage,
     thresh: f64,
@@ -269,6 +358,17 @@ pub fn dilation(
     set_pixels_filter_iter(img, thresh, lt, 1, iter, fg, bg)
 }
 
+/// Performs morphological erosion on the image.
+///
+/// This is implemented as `set_pixels_filter_iter` with a mask of 9.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `iter` - The number of erosion iterations.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn erosion(
     img: &RgbaImage,
     thresh: f64,
@@ -280,6 +380,15 @@ pub fn erosion(
     set_pixels_filter_iter(img, thresh, lt, 9, iter, fg, bg)
 }
 
+/// Performs morphological closing (dilation followed by erosion).
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `iter` - The number of closing iterations.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn closing(
     img: &RgbaImage,
     thresh: f64,
@@ -292,6 +401,15 @@ pub fn closing(
     erosion(&temp, thresh, lt, iter, fg, bg)
 }
 
+/// Performs morphological opening (erosion followed by dilation).
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `iter` - The number of opening iterations.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn opening(
     img: &RgbaImage,
     thresh: f64,
@@ -304,6 +422,18 @@ pub fn opening(
     dilation(&temp, thresh, lt, iter, fg, bg)
 }
 
+/// Retains pixels only if they have a minimum number of set neighbors.
+///
+/// Differs from [`set_pixels_filter`] in that it only checks neighbors of
+/// pixels that are already set/active, and the mask does not include the checked pixel itself.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `mask` - Minimum number of neighbor pixels required.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn keep_pixels_filter(
     img: &RgbaImage,
     thresh: f64,
@@ -344,6 +474,16 @@ pub fn keep_pixels_filter(
     new_image
 }
 
+/// Removes isolated foreground pixels.
+///
+/// This is implemented as `keep_pixels_filter` with a mask of 1.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn remove_isolated(
     img: &RgbaImage,
     thresh: f64,
@@ -354,6 +494,15 @@ pub fn remove_isolated(
     keep_pixels_filter(img, thresh, lt, 1, fg, bg)
 }
 
+/// Stretches the luminance values from the interval `[t1, t2]` to `[0, 255]`.
+///
+/// Values below `t1` are set to `0`, and values above `t2` are set to `255`.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `t1` - The lower threshold bound (luminance value).
+/// * `t2` - The upper threshold bound (luminance value).
+/// * `lt` - The luminance formula to use.
 pub fn gray_stretch(img: &RgbaImage, t1: f64, t2: f64, lt: LuminanceType) -> RgbaImage {
     if t1 >= t2 {
         eprintln!("error: gray_stretch(): t1={:.2} >= t2={:.2}", t1, t2);
@@ -392,6 +541,16 @@ pub fn gray_stretch(img: &RgbaImage, t1: f64, t2: f64, lt: LuminanceType) -> Rgb
     new_image
 }
 
+/// Applies local adaptive thresholding over a moving window of size `ww` x `wh`.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `t` - The threshold factor.
+/// * `lt` - The luminance formula to use.
+/// * `ww` - Width of the window.
+/// * `wh` - Height of the window.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn dynamic_threshold(
     img: &RgbaImage,
     t: f64,
@@ -409,7 +568,6 @@ pub fn dynamic_threshold(
         for y in 0..height {
             let color = img.get_pixel(x, y);
             let lum = get_lum(color, lt);
-            // In C, y offset uses ww/2 too: x - ww/2, y - ww/2
             let thresh = get_threshold(
                 img,
                 t / 100.0,
@@ -429,6 +587,14 @@ pub fn dynamic_threshold(
     new_image
 }
 
+/// Converts the image to monochrome based on a global threshold.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula to use.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn make_mono(img: &RgbaImage, thresh: f64, lt: LuminanceType, fg: u8, bg: u8) -> RgbaImage {
     let width = img.width();
     let height = img.height();
@@ -448,6 +614,12 @@ pub fn make_mono(img: &RgbaImage, thresh: f64, lt: LuminanceType, fg: u8, bg: u8
     new_image
 }
 
+/// Adds a background-colored border of specified width around the image.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `bdwidth` - Width of the border to add.
+/// * `bg` - Background color value.
 pub fn white_border(img: &RgbaImage, mut bdwidth: i32, bg: u8) -> RgbaImage {
     let width = img.width() as i32;
     let height = img.height() as i32;
@@ -476,6 +648,12 @@ pub fn white_border(img: &RgbaImage, mut bdwidth: i32, bg: u8) -> RgbaImage {
     new_image
 }
 
+/// Shears the image horizontally by a specified offset.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `offset` - Horizontal shift offset (at the bottom) to the right.
+/// * `bg` - Background color value.
 pub fn shear(img: &RgbaImage, offset: i32, bg: u8) -> RgbaImage {
     let width = img.width() as i32;
     let height = img.height() as i32;
@@ -499,6 +677,12 @@ pub fn shear(img: &RgbaImage, offset: i32, bg: u8) -> RgbaImage {
     new_image
 }
 
+/// Rotates the image clockwise by a specified angle in degrees.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `theta_deg` - Clockwise rotation angle in degrees.
+/// * `bg` - Background color value.
 pub fn rotate(img: &RgbaImage, theta_deg: f64, bg: u8) -> RgbaImage {
     let width = img.width() as i32;
     let height = img.height() as i32;
@@ -524,6 +708,11 @@ pub fn rotate(img: &RgbaImage, theta_deg: f64, bg: u8) -> RgbaImage {
     new_image
 }
 
+/// Mirrors the image horizontally or vertically.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `direction` - Mirroring direction ([`Direction::Horizontal`] or [`Direction::Vertical`]).
 pub fn mirror(img: &RgbaImage, direction: Direction) -> RgbaImage {
     let width = img.width();
     let height = img.height();
@@ -547,6 +736,11 @@ pub fn mirror(img: &RgbaImage, direction: Direction) -> RgbaImage {
     new_image
 }
 
+/// Converts the image to grayscale using the specified luminance formula.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `lt` - The luminance formula to use.
 pub fn grayscale(img: &RgbaImage, lt: LuminanceType) -> RgbaImage {
     let width = img.width();
     let height = img.height();
@@ -562,6 +756,14 @@ pub fn grayscale(img: &RgbaImage, lt: LuminanceType) -> RgbaImage {
     new_image
 }
 
+/// Inverts the monochrome image (swapping foreground and background colors).
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `thresh` - The threshold percent.
+/// * `lt` - The luminance formula to use.
+/// * `fg` - Foreground color value.
+/// * `bg` - Background color value.
 pub fn invert(img: &RgbaImage, thresh: f64, lt: LuminanceType, fg: u8, bg: u8) -> RgbaImage {
     let width = img.width();
     let height = img.height();
@@ -581,6 +783,14 @@ pub fn invert(img: &RgbaImage, thresh: f64, lt: LuminanceType, fg: u8, bg: u8) -
     new_image
 }
 
+/// Crops a subregion from the image.
+///
+/// # Arguments
+/// * `img` - The input image.
+/// * `x` - Left coordinate of the crop box.
+/// * `y` - Top coordinate of the crop box.
+/// * `w` - Width of the crop box.
+/// * `h` - Height of the crop box.
 pub fn crop(img: &RgbaImage, mut x: i32, mut y: i32, mut w: i32, mut h: i32) -> RgbaImage {
     let width = img.width() as i32;
     let height = img.height() as i32;
