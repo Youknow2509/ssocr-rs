@@ -285,8 +285,8 @@ pub fn set_pixels_filter(
     let height = img.height();
     let mut new_image = img.clone();
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let mut set_pixel = 0;
             for i in (x as i32 - 1)..=(x as i32 + 1) {
                 for j in (y as i32 - 1)..=(y as i32 + 1) {
@@ -445,8 +445,8 @@ pub fn keep_pixels_filter(
     let height = img.height();
     let mut new_image = img.clone();
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let mut set_pixel = 0;
             let color = img.get_pixel(x, y);
             let lum = get_lum(color, lt);
@@ -520,8 +520,8 @@ pub fn gray_stretch(img: &RgbaImage, t1: f64, t2: f64, lt: LuminanceType) -> Rgb
     let height = img.height();
     let mut new_image = img.clone();
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let color = img.get_pixel(x, y);
             let lum = get_lum(color, lt);
             let alpha = color[3];
@@ -563,8 +563,8 @@ pub fn dynamic_threshold(
     let height = img.height();
     let mut new_image = img.clone();
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let color = img.get_pixel(x, y);
             let lum = get_lum(color, lt);
             let thresh = get_threshold(
@@ -599,8 +599,8 @@ pub fn make_mono(img: &RgbaImage, thresh: f64, lt: LuminanceType, fg: u8, bg: u8
     let height = img.height();
     let mut new_image = img.clone();
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let color = img.get_pixel(x, y);
             let lum = get_lum(color, lt);
             if is_pixel_set(lum, thresh, fg) {
@@ -689,8 +689,8 @@ pub fn rotate(img: &RgbaImage, theta_deg: f64, bg: u8) -> RgbaImage {
 
     let theta = theta_deg / 360.0 * 2.0 * std::f64::consts::PI;
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let sx = ((x - width / 2) as f64 * theta.cos()
                 + (y - height / 2) as f64 * theta.sin()
                 + (width / 2) as f64) as i32;
@@ -718,15 +718,15 @@ pub fn mirror(img: &RgbaImage, direction: Direction) -> RgbaImage {
     let mut new_image = img.clone();
 
     if direction == Direction::Horizontal {
-        for x in 0..width {
-            for y in 0..height {
+        for y in 0..height {
+            for x in 0..width {
                 let c = img.get_pixel(width - 1 - x, y);
                 new_image.put_pixel(x, y, *c);
             }
         }
     } else {
-        for x in 0..width {
-            for y in 0..height {
+        for y in 0..height {
+            for x in 0..width {
                 let c = img.get_pixel(x, height - 1 - y);
                 new_image.put_pixel(x, y, *c);
             }
@@ -745,8 +745,8 @@ pub fn grayscale(img: &RgbaImage, lt: LuminanceType) -> RgbaImage {
     let height = img.height();
     let mut new_image = img.clone();
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let color = img.get_pixel(x, y);
             let lum = clip(get_lum(color, lt) as i32, 0, 255) as u8;
             new_image.put_pixel(x, y, Rgba([lum, lum, lum, color[3]]));
@@ -768,8 +768,8 @@ pub fn invert(img: &RgbaImage, thresh: f64, lt: LuminanceType, fg: u8, bg: u8) -
     let height = img.height();
     let mut new_image = img.clone();
 
-    for x in 0..width {
-        for y in 0..height {
+    for y in 0..height {
+        for x in 0..width {
             let color = img.get_pixel(x, y);
             let lum = get_lum(color, lt);
             if is_pixel_set(lum, thresh, fg) {
