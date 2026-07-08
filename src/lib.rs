@@ -29,22 +29,22 @@
 //! ```rust,no_run
 //! use std::error::Error;
 //! use image::open;
-//! use ssocr_rs::defines::{Config, LuminanceType, SSOCR_BLACK, SSOCR_WHITE, THRESHOLD};
-//! use ssocr_rs::imgproc::{grayscale, invert, make_mono};
-//! use ssocr_rs::ocr::run_ocr;
+//! use ssocr_rs::constants::{Config, LuminanceType, SSOCR_BLACK, SSOCR_WHITE, THRESHOLD};
+//! use ssocr_rs::imgproc::Thresholdable;
+//! use ssocr_rs::ocr::OcrEngine;
 //!
 //! fn main() -> Result<(), Box<dyn Error>> {
 //!     // 1. Load the input image using the `image` crate.
 //!     let mut img = open("seven_segment_display.png")?.to_rgba8();
 //!
 //!     // 2. Convert the image to grayscale using the Rec709 luminance formula.
-//!     img = grayscale(&img, LuminanceType::Rec709);
+//!     img = img.grayscale(LuminanceType::Rec709);
 //!
 //!     // 3. Invert the image colors so that foreground segments are in the target state.
-//!     img = invert(&img, THRESHOLD, LuminanceType::Rec709, SSOCR_BLACK, SSOCR_WHITE);
+//!     img = img.invert(THRESHOLD, LuminanceType::Rec709, SSOCR_BLACK, SSOCR_WHITE);
 //!
 //!     // 4. Binarize the image to black & white (monochrome).
-//!     img = make_mono(&img, THRESHOLD, LuminanceType::Rec709, SSOCR_BLACK, SSOCR_WHITE);
+//!     img = img.make_mono(THRESHOLD, LuminanceType::Rec709, SSOCR_BLACK, SSOCR_WHITE);
 //!
 //!     // 5. Initialize the OCR configuration with custom expectations.
 //!     let mut config = Config::default();
@@ -52,15 +52,14 @@
 //!     config.expected_digits_max = 6; // Expect at most 6 digits
 //!
 //!     // 6. Run the OCR engine to recognize the digits.
-//!     let recognized_text = run_ocr(&img, THRESHOLD, &config)?;
+//!     let recognized_text = img.run_ocr(THRESHOLD, &config)?;
 //!     println!("OCR Result: {}", recognized_text);
 //!
 //!     Ok(())
 //! }
 //! ```
 
-pub mod charset;
-pub mod defines;
-pub mod help;
+pub mod constants;
+pub mod cli;
 pub mod imgproc;
 pub mod ocr;

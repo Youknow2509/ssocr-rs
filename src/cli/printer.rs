@@ -1,10 +1,6 @@
-//! Command-line help and version output utilities.
-//!
-//! This module provides functions to print usage instructions,
-//! available image processing commands, version information, and help
-//! for specific options such as luminance formulas or character sets.
+//! Console help, version, and formatting printers for the CLI.
 
-use crate::defines::{
+use crate::constants::{
     DEBUG_IMAGE_NAME, IGNORE_PIXELS, MIN_CHAR_H, MIN_CHAR_W, MIN_SEGMENT, NEED_PIXELS,
     NUMBER_OF_DIGITS, THRESHOLD, VERSION,
 };
