@@ -68,6 +68,11 @@ pub fn is_pixel_set(value: f64, threshold: f64, foreground: u8) -> bool {
 /// Finds the minimum and maximum luminance in the subregion and calculates
 /// a relative threshold using the given fraction.
 ///
+/// ### Execution Flow Overview:
+/// - **Bounds Normalization**: Normalizes and clamps subregion coordinates and dimensions.
+/// - **Min/Max Search**: Scans pixels in the subregion to find the minimum and maximum luminance.
+/// - **Threshold Calculation**: Computes the relative threshold based on the luminance range and target fraction.
+///
 /// # Arguments
 /// * `img` - The input image.
 /// * `fraction` - The fraction between 0.0 and 1.0 (threshold percent / 100.0).
@@ -137,6 +142,12 @@ pub fn get_threshold(
 
 /// Finds an optimal threshold using iterative clustering (similar to Otsu's method).
 ///
+/// ### Execution Flow Overview:
+/// - **Initial Estimation**: Converts threshold percent to raw luminance.
+/// - **Clustering Loop**: Iteratively divides pixels into dark and light classes relative to the threshold.
+/// - **Mean Update**: Updates threshold to the average of dark and light class luminance means.
+/// - **Convergence Check**: Stops when the threshold shift is smaller than `EPSILON`.
+///
 /// # Arguments
 /// * `img` - The input image.
 /// * `thresh` - The initial threshold.
@@ -170,7 +181,7 @@ pub fn iterative_threshold(img: &RgbaImage, thresh: f64, lt: LuminanceType) -> f
         }
 
         if size_white == 0 || size_black == 0 {
-            // Error case, return original thresh
+            // Return original threshold on error
             return thresh;
         }
 
@@ -187,6 +198,11 @@ pub fn iterative_threshold(img: &RgbaImage, thresh: f64, lt: LuminanceType) -> f
 }
 
 /// Adjusts the threshold based on image properties and configuration flags.
+///
+/// ### Execution Flow Overview:
+/// - **Adaptation Check**: Skips adjustment if already adapted unless forced.
+/// - **Global Adaption**: Recalculates relative threshold using full-image min/max bounds.
+/// - **Iterative Optimization**: Performs iterative clustering if requested by configuration flags.
 ///
 /// # Arguments
 /// * `img` - The input image.
@@ -265,6 +281,11 @@ fn draw_bg_pixel(img: &mut RgbaImage, x: u32, y: u32, bg: u8) {
 ///
 /// For each pixel, counts the number of set/active neighbors in a 3x3 window (including itself).
 /// If count is >= `mask`, the pixel is set to foreground, otherwise background.
+///
+/// ### Execution Flow Overview:
+/// - **Image Allocation**: Prepares a copy of the source image for output.
+/// - **Neighbor Counting**: Checks a 3x3 window around every pixel to count active neighbor pixels.
+/// - **Threshold Setting**: Sets the pixel to foreground if the count meets the mask criteria; otherwise background.
 ///
 /// # Arguments
 /// * `img` - The input image.
@@ -426,6 +447,11 @@ pub fn opening(
 /// Differs from [`set_pixels_filter`] in that it only checks neighbors of
 /// pixels that are already set/active, and the mask does not include the checked pixel itself.
 ///
+/// ### Execution Flow Overview:
+/// - **Image Allocation**: Prepares a copy of the source image for output.
+/// - **Active Pixel Filtering**: Scans existing active pixels and counts neighbors in a 3x3 window (excluding the target pixel).
+/// - **Erosion/Filtering**: Retains the pixel as foreground if neighbor count exceeds `mask`; otherwise clears to background.
+///
 /// # Arguments
 /// * `img` - The input image.
 /// * `thresh` - The threshold percent.
@@ -497,6 +523,10 @@ pub fn remove_isolated(
 ///
 /// Values below `t1` are set to `0`, and values above `t2` are set to `255`.
 ///
+/// ### Execution Flow Overview:
+/// - **Parameter Validation**: Asserts that threshold boundaries are valid and do not overlap.
+/// - **Linear Stretching**: Re-maps pixel luminance values below `t1` to 0, above `t2` to 255, and stretches mid-range values.
+///
 /// # Arguments
 /// * `img` - The input image.
 /// * `t1` - The lower threshold bound (luminance value).
@@ -541,6 +571,11 @@ pub fn gray_stretch(img: &RgbaImage, t1: f64, t2: f64, lt: LuminanceType) -> Rgb
 }
 
 /// Applies local adaptive thresholding over a moving window of size `ww` x `wh`.
+///
+/// ### Execution Flow Overview:
+/// - **Image Allocation**: Prepares a copy of the source image for output.
+/// - **Sliding Window Scanning**: Iterates through each pixel and computes a local threshold in a window centered on the pixel.
+/// - **Adaptive Thresholding**: Sets the target pixel to foreground or background relative to its local window threshold.
 ///
 /// # Arguments
 /// * `img` - The input image.
@@ -615,6 +650,10 @@ pub fn make_mono(img: &RgbaImage, thresh: f64, lt: LuminanceType, fg: u8, bg: u8
 
 /// Adds a background-colored border of specified width around the image.
 ///
+/// ### Execution Flow Overview:
+/// - **Width Clamping**: Restricts the border width to half of the image dimensions to prevent overlapping.
+/// - **Border Painting**: Iteratively colors left, right, top, and bottom border lines with the background color.
+///
 /// # Arguments
 /// * `img` - The input image.
 /// * `bdwidth` - Width of the border to add.
@@ -649,6 +688,11 @@ pub fn white_border(img: &RgbaImage, mut bdwidth: i32, bg: u8) -> RgbaImage {
 
 /// Shears the image horizontally by a specified offset.
 ///
+/// ### Execution Flow Overview:
+/// - **Row-by-Row Shift Calculation**: Iterates through each row and computes the horizontal pixel shift.
+/// - **Pixel Copying**: Shifts matching source pixels to their new destination coordinates.
+/// - **Background Padding**: Fills the exposed columns on the left of each row with background color.
+///
 /// # Arguments
 /// * `img` - The input image.
 /// * `offset` - Horizontal shift offset (at the bottom) to the right.
@@ -660,7 +704,7 @@ pub fn shear(img: &RgbaImage, offset: i32, bg: u8) -> RgbaImage {
 
     for y in 1..height {
         let shift = y * offset / (height - 1);
-        // copy pixels
+        // Copy shifted pixels
         for x in (shift.max(0)..width).rev() {
             let src_x = x - shift;
             if src_x >= 0 && src_x < width {
@@ -668,7 +712,7 @@ pub fn shear(img: &RgbaImage, offset: i32, bg: u8) -> RgbaImage {
                 new_image.put_pixel(x as u32, y as u32, *color);
             }
         }
-        // fill with background
+        // Pad exposed columns with background
         for x in 0..shift.max(0).min(width) {
             draw_bg_pixel(&mut new_image, x as u32, y as u32, bg);
         }
@@ -677,6 +721,11 @@ pub fn shear(img: &RgbaImage, offset: i32, bg: u8) -> RgbaImage {
 }
 
 /// Rotates the image clockwise by a specified angle in degrees.
+///
+/// ### Execution Flow Overview:
+/// - **Angle Conversion**: Converts input degrees to radians.
+/// - **Inverse-Mapped Rotation**: Computes corresponding source pixel coordinates for each destination coordinate.
+/// - **Color Mapping**: Copies source pixel color if within bounds, else paints background color.
 ///
 /// # Arguments
 /// * `img` - The input image.

@@ -23,6 +23,16 @@ use anyhow::Result;
 use std::io::Read;
 
 
+/// Parses a digit count range or a single digit count constraint.
+///
+/// Handles string representations such as `"-1"` (auto-detect), `"5"` (exactly 5 digits),
+/// or `"4-6"` (between 4 and 6 digits).
+///
+/// # Arguments
+/// * `s` - The range/number string.
+///
+/// # Returns
+/// A tuple `(min, max)` of the parsed range, or `None` if parsing fails.
 fn parse_interval(s: &str) -> Option<(i32, i32)> {
     if s == "-1" {
         return Some((-1, -1));
@@ -48,6 +58,13 @@ fn parse_interval(s: &str) -> Option<(i32, i32)> {
     }
 }
 
+/// Parses a dimension string in the format `WxH` (e.g. `20x40`).
+///
+/// # Arguments
+/// * `s` - The dimension string.
+///
+/// # Returns
+/// A tuple `(width, height)` of the parsed dimensions, or `None` if parsing fails.
 fn parse_dimensions(s: &str) -> Option<(i32, i32)> {
     let parts: Vec<&str> = s.split('x').collect();
     if parts.len() != 2 {
@@ -61,6 +78,15 @@ fn parse_dimensions(s: &str) -> Option<(i32, i32)> {
     Some((w, h))
 }
 
+/// Parses the command-line arguments into a consolidated [`Config`] structure.
+///
+/// Handles all short/long options and command keywords.
+///
+/// # Arguments
+/// * `args` - The command-line arguments list.
+///
+/// # Returns
+/// A parsed [`Config`] on success, or an error.
 fn parse_args(args: &[String]) -> Result<Config> {
     let mut config = Config {
         thresh: THRESHOLD,
@@ -432,6 +458,11 @@ fn parse_args(args: &[String]) -> Result<Config> {
 
 
 
+/// The main entry point of the `ssocr-rs` CLI tool.
+///
+/// Parses options, loads the input image, runs the configured pipeline of
+/// image processing commands, adapts the threshold, executes the OCR engine,
+/// and prints the result to stdout.
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 2 {

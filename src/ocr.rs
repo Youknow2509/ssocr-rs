@@ -12,6 +12,14 @@ use crate::imgproc::{get_lum, is_pixel_set};
 use anyhow::Result;
 use image::{Rgba, RgbaImage};
 
+/// Draws a horizontal line on the given image.
+///
+/// # Arguments
+/// * `img` - Mutable reference to the `RgbaImage` to draw on.
+/// * `x1` - Starting X coordinate.
+/// * `x2` - Ending X coordinate.
+/// * `y` - Y coordinate of the horizontal line.
+/// * `color` - RGBA color of the line.
 fn draw_horizontal_line(img: &mut RgbaImage, mut x1: i32, mut x2: i32, y: i32, color: Rgba<u8>) {
     if y < 0 || y >= img.height() as i32 {
         return;
@@ -27,6 +35,14 @@ fn draw_horizontal_line(img: &mut RgbaImage, mut x1: i32, mut x2: i32, y: i32, c
     }
 }
 
+/// Draws a vertical line on the given image.
+///
+/// # Arguments
+/// * `img` - Mutable reference to the `RgbaImage` to draw on.
+/// * `x` - X coordinate of the vertical line.
+/// * `y1` - Starting Y coordinate.
+/// * `y2` - Ending Y coordinate.
+/// * `color` - RGBA color of the line.
 fn draw_vertical_line(img: &mut RgbaImage, x: i32, mut y1: i32, mut y2: i32, color: Rgba<u8>) {
     if x < 0 || x >= img.width() as i32 {
         return;
@@ -42,6 +58,15 @@ fn draw_vertical_line(img: &mut RgbaImage, x: i32, mut y1: i32, mut y2: i32, col
     }
 }
 
+/// Draws a rectangle outline on the given image.
+///
+/// # Arguments
+/// * `img` - Mutable reference to the `RgbaImage` to draw on.
+/// * `x1` - Left X coordinate.
+/// * `y1` - Top Y coordinate.
+/// * `x2` - Right X coordinate.
+/// * `y2` - Bottom Y coordinate.
+/// * `color` - RGBA color of the rectangle outline.
 fn draw_rectangle(img: &mut RgbaImage, x1: i32, y1: i32, x2: i32, y2: i32, color: Rgba<u8>) {
     draw_horizontal_line(img, x1, x2, y1, color);
     draw_horizontal_line(img, x1, x2, y2, color);
@@ -49,6 +74,26 @@ fn draw_rectangle(img: &mut RgbaImage, x1: i32, y1: i32, x2: i32, y2: i32, color
     draw_vertical_line(img, x2, y1, y2, color);
 }
 
+/// Scans a segment of pixels (horizontally or vertically) in the image to count
+/// how many pixels match the threshold configured for foreground.
+///
+/// If debug image logging is enabled, matched pixels are painted with `d_color`.
+///
+/// # Arguments
+/// * `debug_image` - Optional mutable reference to a debug image.
+/// * `image` - Reference to the source processed `RgbaImage`.
+/// * `x` - Starting X coordinate.
+/// * `y` - Starting Y coordinate.
+/// * `len` - Length of the scan line.
+/// * `dir` - Direction to scan (Horizontal or Vertical).
+/// * `d_color` - Debug color to paint the pixels.
+/// * `thresh` - Threshold percent for luminance checking.
+/// * `lt` - The type of luminance algorithm to use.
+/// * `flags` - Configuration flags containing debug image flag.
+/// * `fg` - Foreground color (SSOCR_BLACK or SSOCR_WHITE).
+///
+/// # Returns
+/// The number of pixels matching the threshold along the scanline.
 #[allow(clippy::too_many_arguments)]
 fn scanline(
     debug_image: &mut Option<RgbaImage>,
@@ -90,6 +135,10 @@ fn scanline(
     found_pixels
 }
 
+/// Helper function to output multiple spaces to stderr for debug/ASCII art indentation.
+///
+/// # Arguments
+/// * `n` - Number of spaces to print.
 fn eprint_spaces(n: i32) {
     for _ in 0..n {
         eprint!(" ");
@@ -100,11 +149,24 @@ fn eprint_spaces(n: i32) {
 ///
 /// Returns the recognized string representation of the segments.
 ///
+/// ### Overview of the OCR Execution Flow:
+/// 1. **Initialization & Debug Setup**: Clones the original image for debugging if required, and determines the scanning states.
+/// 2. **Horizontal Segmentation**: Scans column-by-column to detect intervals of foreground pixels, marking the start (`x1`) and end (`x2`) of potential digits.
+/// 3. **Vertical Boundary Detection**: For each digit, scans rows vertically within `[x1, x2]` to detect the top (`y1`) and bottom (`y2`) bounds.
+/// 4. **Size Filtering**: Excludes candidate digits smaller than configured minimum dimensions (`min_char_w`, `min_char_h`).
+/// 5. **Digit Count Validation**: Asserts that the total number of detected digits matches the expected configuration constraints.
+/// 6. **Simple Character Recognition**: Quickly identifies obvious characters (digit '1', decimal points, and minus signs) by aspect ratio.
+/// 7. **Scanline-Based Recognition**: Performs vertical and horizontal scanlines on remaining `D_UNKNOWN` digits to detect which of the 7 segments are active.
+/// 8. **Space Detection**: Computes distances between adjacent digits and inserts spacing characters where gaps exceed the threshold.
+/// 9. **ASCII Art Output**: Outputs a textual LED 7-segment visualization of the detected digits to stderr for troubleshooting.
+/// 10. **Translation & Formatting**: Translates the active segment masks to ASCII characters, formats output string, and saves the debug image.
+///
 /// # Arguments
 /// * `image` - The processed image to scan.
 /// * `thresh` - The threshold percent (adapted or global).
 /// * `config` - The configuration options.
 pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String> {
+    // Initialization & Debug Setup
     let mut debug_image = if config.flags & defines::USE_DEBUG_IMAGE != 0 {
         Some(image.clone())
     } else {
@@ -148,7 +210,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         FIND_DARK
     };
 
-    // Horizontal segmentation
+    // Horizontal Segmentation (Column scanning)
     for i in 0..w {
         let mut found_pixels = 0;
         for j in 0..h {
@@ -212,7 +274,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         eprintln!("looking for upper and lower digit boundaries");
     }
 
-    // Vertical boundaries for each digit
+    // Vertical Boundary Detection for each digit
     for digit in &mut digits {
         let mut found_top = false;
         let mut state = find_fg_state;
@@ -296,7 +358,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         eprintln!("image segmentation found {} potential digits", digits.len());
     }
 
-    // Drop too small digits
+    // Filter out too small digits
     if config.min_char_w > 1 || config.min_char_h > 1 {
         let mut filtered_digits = Vec::new();
         for (d, digit) in digits.iter().enumerate() {
@@ -324,6 +386,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         digits = filtered_digits;
     }
 
+    // Validate expected number of digits
     if config.expected_digits_min > -1
         && ((digits.len() as i32) < config.expected_digits_min
             || (digits.len() as i32) > config.expected_digits_max)
@@ -354,7 +417,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         eprintln!("image segmentation found {} digits", digits.len());
     }
 
-    // Draw rectangles around accepted digits
+    // Draw gray boundary rectangles around all recognized digits in the debug image
     if config.flags & defines::USE_DEBUG_IMAGE != 0
         && let Some(debug_img) = &mut debug_image {
             for digit in &digits {
@@ -406,7 +469,10 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         }
     }
 
-    // Identify digit '1'
+    // Identify simple/unusual characters ('1', Decimal points, Minus signs)
+
+    // A: Look for digit '1'
+    // Usually, a '1' is extremely narrow, having a high height-to-width ratio.
     if config.flags & defines::DEBUG_OUTPUT != 0 {
         eprintln!("looking for digit 1");
     }
@@ -433,7 +499,8 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         }
     }
 
-    // Identify decimal point
+    // B: Look for decimal points
+    // A decimal point is small in both width and height relative to the maximum digit size.
     if config.flags & defines::DEBUG_OUTPUT != 0 {
         eprintln!("looking for decimal points");
     }
@@ -457,7 +524,8 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         }
     }
 
-    // Identify minus sign
+    // C: Look for minus signs
+    // A minus sign is wide but short (low height, high width-to-height ratio).
     if config.flags & defines::DEBUG_OUTPUT != 0 {
         eprintln!("looking for minus signs");
     }
@@ -484,7 +552,9 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         }
     }
 
-    // Special case widest is a 1
+    // D: Special case: widest digit is a '1'
+    // If the maximum digit width corresponds to a '1', we perform an extra decimal point check
+    // since the standard ratio threshold might not hold.
     if config.flags & defines::DEBUG_OUTPUT != 0 {
         eprintln!("checking for special case of a one as widest character");
     }
@@ -520,7 +590,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         }
     }
 
-    // Scanline recognition
+    // Scanline-Based Recognition for Remaining Digits
     if config.flags & defines::DEBUG_OUTPUT != 0 {
         eprintln!("starting scanline based recognition for remaining digits");
     }
@@ -541,7 +611,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
             let quarter = digit.y1 + height / 4;
             let three_quarters = digit.y1 + 3 * height / 4;
 
-            // Check HORIZ_UP
+            // Check HORIZ_UP (Top horizontal segment)
             let found = scanline(
                 &mut debug_image,
                 &image,
@@ -559,7 +629,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
                 digit.digit |= HORIZ_UP;
             }
 
-            // Check HORIZ_MID
+            // Check HORIZ_MID (Middle horizontal segment)
             let found = scanline(
                 &mut debug_image,
                 &image,
@@ -577,7 +647,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
                 digit.digit |= HORIZ_MID;
             }
 
-            // Check HORIZ_DOWN
+            // Check HORIZ_DOWN (Bottom horizontal segment)
             let found = scanline(
                 &mut debug_image,
                 &image,
@@ -595,7 +665,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
                 digit.digit |= HORIZ_DOWN;
             }
 
-            // Check VERT_LEFT_UP
+            // Check VERT_LEFT_UP (Top left vertical segment)
             let found = scanline(
                 &mut debug_image,
                 &image,
@@ -613,7 +683,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
                 digit.digit |= VERT_LEFT_UP;
             }
 
-            // Check VERT_RIGHT_UP
+            // Check VERT_RIGHT_UP (Top right vertical segment)
             let found = scanline(
                 &mut debug_image,
                 &image,
@@ -631,7 +701,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
                 digit.digit |= VERT_RIGHT_UP;
             }
 
-            // Check VERT_LEFT_DOWN
+            // Check VERT_LEFT_DOWN (Bottom left vertical segment)
             let found = scanline(
                 &mut debug_image,
                 &image,
@@ -649,7 +719,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
                 digit.digit |= VERT_LEFT_DOWN;
             }
 
-            // Check VERT_RIGHT_DOWN
+            // Check VERT_RIGHT_DOWN (Bottom right vertical segment)
             let found = scanline(
                 &mut debug_image,
                 &image,
@@ -669,7 +739,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         }
     }
 
-    // Space check
+    // Space Check
     if (config.flags & defines::PRINT_SPACES != 0) && digits.len() > 2 {
         if config.flags & defines::DEBUG_OUTPUT != 0 {
             eprintln!("looking for white space");
@@ -727,7 +797,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         }
     }
 
-    // ASCII Art Segment output
+    // ASCII Art output for debugging
     if config.flags & (defines::DEBUG_OUTPUT | defines::ASCII_ART_SEGMENTS) != 0 {
         eprintln!("Display as seen by ssocr:");
         // top row
@@ -788,7 +858,7 @@ pub fn run_ocr(image: &RgbaImage, thresh: f64, config: &Config) -> Result<String
         eprintln!("\n");
     }
 
-    // Final result output
+    // Translate detected segments to character result
     let mut result = String::new();
     if config.flags & defines::PRINT_AS_HEX != 0 {
         for (i, digit) in digits.iter().enumerate() {
